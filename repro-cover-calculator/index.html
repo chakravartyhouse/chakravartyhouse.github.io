@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Repro Cover Calculator</title>
+<style>
+/* =============================================
+   RESET & BASE
+   ============================================= */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --brand:       #1a1a2e;
+  --accent:      #e94560;
+  --accent2:     #0f3460;
+  --surface:     #ffffff;
+  --surface2:    #f8f9fa;
+  --border:      #dee2e6;
+  --text:        #212529;
+  --text-muted:  #6c757d;
+  --radius:      6px;
+  --shadow:      0 2px 12px rgba(0,0,0,.08);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+  background: #eef0f4;
+  min-height: 100vh;
+}
+
+/* =============================================
+   LAYOUT
+   ============================================= */
+.page-header {
+  background: var(--brand);
+  color: #fff;
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.page-header .logo { font-size: 22px; font-weight: 800; letter-spacing: -.5px; }
+.page-header .logo span { color: var(--accent); }
+.page-header .tagline { font-size: 12px; opacity: .7; }
+
+.app-layout {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 20px;
+  max-width: 1400px;
+  margin: 20px auto;
+  padding: 0 16px 40px;
+}
+
+@media (max-width: 900px) {
+  .app-layout { grid-template-columns: 1fr; }
+}
+
+/* =============================================
+   CARDS
+   ============================================= */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* =============================================
+   FORM ELEMENTS
+   ============================================= */
+.form-group { margin-bottom: 14px; }
+.form-group label {
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 5px;
+  color: var(--text);
+}
+
+.radio-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.radio-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: border-color .15s, background .15s;
+  user-select: none;
+}
+.radio-btn input { display: none; }
+.radio-btn.active {
+  border-color: var(--accent2);
+  background: #e8f0fe;
+  color: var(--accent2);
+}
+
+select, input[type="number"], input[type="text"] {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface);
+  transition: border-color .15s;
+}
+select:focus, input:focus {
+  outline: none;
+  border-color: var(--accent2);
+}
+
+.custom-trim-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.error-msg {
+  color: #dc3545;
+  font-size: 12px;
+  margin-top: 4px;
+  display: none;
+}
+.error-msg.show { display: block; }
+
+.help-text {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+/* =============================================
+   BUTTONS
+   ============================================= */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .15s, transform .1s;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { opacity: .88; transform: translateY(-1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.btn-primary { background: var(--accent2); color: #fff; }
+.btn-success { background: #198754; color: #fff; }
+.btn-outline {
+  background: transparent;
+  border: 1.5px solid var(--border);
+  color: var(--text);
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.reset-link {
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  align-self: center;
+}
+
+/* =============================================
+   RESULTS TABLE
+   ============================================= */
+.dim-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-top: 10px;
+}
+.dim-table th {
+  background: var(--surface2);
+  font-weight: 700;
+  text-align: left;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.dim-table td {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  vertical-align: top;
+}
+.dim-table tr:nth-child(even) td { background: var(--surface2); }
+.dim-table td:first-child { font-weight: 600; }
+
+/* =============================================
+   PREVIEW PANEL
+   ============================================= */
+.preview-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.canvas-wrapper {
+  background: #c8cdd6;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  overflow: auto;
+  padding: 16px;
+  position: relative;
+}
+#previewCanvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 2px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.25);
+}
+
+.canvas-placeholder {
+  color: #8a9ab0;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.export-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.export-row label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.export-row select { width: auto; }
+
+/* =============================================
+   LEGEND CHIPS (below preview)
+   ============================================= */
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+}
+.legend-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.chip-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  border: 1px solid rgba(0,0,0,.12);
+}
+
+/* =============================================
+   UTILITY
+   ============================================= */
+.hidden { display: none !important; }
+.mt8 { margin-top: 8px; }
+.section-sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <div>
+    <div class="logo">Repro<span>.</span></div>
+    <div class="tagline">Professional Print Services</div>
+  </div>
+  <div style="margin-left:auto;font-size:18px;font-weight:700;opacity:.9;">Cover Calculator</div>
+</header>
+
+<div class="app-layout">
+
+  <!-- ===== LEFT COLUMN: FORM ===== -->
+  <div style="display:flex;flex-direction:column;gap:14px;">
+
+    <!-- INPUT FORM -->
+    <div class="card">
+      <div class="card-title">Book Details</div>
+
+      <!-- 1. Binding type -->
+      <div class="form-group">
+        <label>Binding Type</label>
+        <div class="radio-row" id="bindingRow">
+          <label class="radio-btn active"><input type="radio" name="binding" value="paperback" checked>Paperback</label>
+          <label class="radio-btn"><input type="radio" name="binding" value="hardcover">Hardcover (Case bound)</label>
+        </div>
+      </div>
+
+      <!-- 2. Interior type -->
+      <div class="form-group">
+        <label>Interior Type</label>
+        <div class="radio-row" id="interiorRow">
+          <label class="radio-btn active"><input type="radio" name="interior" value="bw" checked>Black &amp; White</label>
+          <label class="radio-btn"><input type="radio" name="interior" value="color">Color</label>
+        </div>
+      </div>
+
+      <!-- 3. Paper type -->
+      <div class="form-group">
+        <label for="paperType">Paper Type</label>
+        <select id="paperType">
+          <option value="white">White</option>
+          <option value="cream">Cream</option>
+          <option value="color">Color / Premium</option>
+        </select>
+        <div class="help-text" id="caliperHint"></div>
+      </div>
+
+      <!-- 4. Page turn direction -->
+      <div class="form-group">
+        <label>Page Turn Direction</label>
+        <div class="radio-row" id="directionRow">
+          <label class="radio-btn active"><input type="radio" name="direction" value="ltr" checked>Left to Right</label>
+          <label class="radio-btn"><input type="radio" name="direction" value="rtl">Right to Left</label>
+        </div>
+      </div>
+
+      <!-- 5. Measurement units -->
+      <div class="form-group">
+        <label>Measurement Units</label>
+        <div class="radio-row" id="unitRow">
+          <label class="radio-btn active"><input type="radio" name="unit" value="mm" checked>mm</label>
+          <label class="radio-btn"><input type="radio" name="unit" value="in">inches</label>
+        </div>
+      </div>
+
+      <!-- 6. Trim size -->
+      <div class="form-group">
+        <label for="trimSize">Trim Size</label>
+        <select id="trimSize">
+          <!-- Values stored as "W_mm x H_mm" -->
+          <option value="127x203.2">5" × 8"</option>
+          <option value="133.35x203.2">5.25" × 8"</option>
+          <option value="139.7x215.9">5.5" × 8.5"</option>
+          <option value="152.4x228.6" selected>6" × 9"</option>
+          <option value="128.524x198.374">5.06" × 7.81"</option>
+          <option value="155.956x233.934">6.14" × 9.21"</option>
+          <option value="169.926x244.094">6.69" × 9.61"</option>
+          <option value="177.8x254">7" × 10"</option>
+          <option value="188.976x246.126">7.44" × 9.69"</option>
+          <option value="190.5x234.95">7.5" × 9.25"</option>
+          <option value="203.2x254">8" × 10"</option>
+          <option value="215.9x279.4">8.5" × 11"</option>
+          <option value="210.058x296.926">8.27" × 11.69" (A4)</option>
+          <option value="209.55x152.4">8.25" × 6"</option>
+          <option value="209.55x209.55">8.25" × 8.25"</option>
+          <option value="215.9x215.9">8.5" × 8.5"</option>
+          <option value="custom">Custom Trim Size…</option>
+        </select>
+      </div>
+
+      <!-- Custom trim size inputs (hidden unless custom selected) -->
+      <div class="form-group hidden" id="customTrimGroup">
+        <label>Custom Trim Size</label>
+        <div class="custom-trim-grid">
+          <div>
+            <input type="number" id="customW" placeholder="Width" min="0" step="0.01">
+            <div class="error-msg" id="customWError">Width must be ≥ 3"</div>
+          </div>
+          <div>
+            <input type="number" id="customH" placeholder="Height" min="0" step="0.01">
+            <div class="error-msg" id="customHError">Height must be ≥ 3"</div>
+          </div>
+        </div>
+        <div class="help-text" id="customTrimUnitHint">Enter dimensions in mm</div>
+      </div>
+
+      <!-- 7. Page count -->
+      <div class="form-group">
+        <label for="pageCount">Page Count</label>
+        <input type="number" id="pageCount" value="200" min="1" step="1">
+        <div class="error-msg" id="pageCountError"></div>
+      </div>
+
+      <!-- Spine override -->
+      <div class="form-group">
+        <label for="spineOverride">Spine Width Override (mm) <span style="font-weight:400;color:var(--text-muted);">— optional</span></label>
+        <input type="number" id="spineOverride" placeholder="Leave blank to auto-calculate" step="0.01" min="0">
+        <div class="help-text">Overrides: page count × caliper. Leave blank to use formula.</div>
+      </div>
+
+      <!-- 8–10. Buttons -->
+      <div class="btn-row">
+        <button class="btn btn-primary" id="calcBtn">Calculate Dimensions</button>
+        <button class="btn btn-success" id="dlBtn" disabled>Download Template</button>
+        <button class="reset-link" id="resetBtn">Reset book information</button>
+      </div>
+    </div>
+
+    <!-- RESULTS TABLE (hidden until calculated) -->
+    <div class="card hidden" id="resultsCard">
+      <div class="card-title">Dimensions Summary</div>
+      <table class="dim-table">
+        <thead>
+          <tr>
+            <th>Measurement</th>
+            <th>Inches</th>
+            <th>Millimeters</th>
+          </tr>
+        </thead>
+        <tbody id="dimTableBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- ===== RIGHT COLUMN: PREVIEW ===== -->
+  <div class="preview-panel">
+
+    <div class="card" style="padding:14px;">
+      <div class="card-title" style="margin-bottom:10px;">Live Preview</div>
+
+      <!-- Export controls -->
+      <div class="export-row" id="exportRow">
+        <label>Export DPI:</label>
+        <select id="dpiSelect" style="width:100px;">
+          <option value="150">150 DPI</option>
+          <option value="300" selected>300 DPI</option>
+          <option value="600">600 DPI</option>
+        </select>
+        <span style="font-size:11px;color:var(--text-muted);" id="pixelDimsLabel"></span>
+      </div>
+
+      <!-- Canvas -->
+      <div class="canvas-wrapper" id="canvasWrapper" style="margin-top:10px;">
+        <div class="canvas-placeholder" id="canvasPlaceholder">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:8px;display:block;margin-left:auto;margin-right:auto;">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/>
+          </svg>
+          Fill in the form and click <strong>Calculate Dimensions</strong><br>to generate the cover template preview.
+        </div>
+        <canvas id="previewCanvas" class="hidden"></canvas>
+      </div>
+
+      <!-- Legend -->
+      <div class="legend-row mt8" id="legendRow" style="display:none;">
+        <div class="legend-chip"><div class="chip-swatch" style="background:#fff;border:1.5px solid #000;"></div>Live / Safe Area</div>
+        <div class="legend-chip"><div class="chip-swatch" style="background:rgba(244,164,180,0.7);"></div>Bleed Zone</div>
+        <div class="legend-chip"><div class="chip-swatch" style="background:#D8B4E2;"></div>Wrap Zone (HC)</div>
+        <div class="legend-chip"><div class="chip-swatch" style="background:#FFF200;border-color:#ccc;"></div>Barcode Area</div>
+        <div class="legend-chip"><div class="chip-swatch" style="background:#fff;border:1.5px dashed #0066CC;"></div>Fold / Safety</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   ██████╗  ██████╗ ███╗   ██╗███████╗██╗ ██████╗
+   ██╔════╝██╔═══██╗████╗  ██║██╔════╝██║██╔════╝
+   ██║     ██║   ██║██╔██╗ ██║█████╗  ██║██║  ███╗
+   ██║     ██║   ██║██║╚██╗██║██╔══╝  ██║██║   ██║
+   ╚██████╗╚██████╔╝██║ ╚████║██║     ██║╚██████╔╝
+    ╚═════╝ ╚═════╝ ╚═╝  ╚═══╝╚═╝     ╚═╝ ╚═════╝
+   REPRO COVER CALCULATOR — All constants below are
+   intentionally editable. Change numbers here only.
+   ============================================================ */
+
+/* ----------------------------------------------------------
+   PAPER CALIPER (mm per page — one leaf = two pages)
+   Edit these values to match your paper stock specs.
+   ---------------------------------------------------------- */
+const PAPER_CALIPER_MM = {
+  white: 0.0572,   // Standard white interior
+  cream: 0.0635,   // Cream / natural interior
+  color: 0.0650    // Color / premium interior
+};
+
+/* ----------------------------------------------------------
+   PRINT SPECIFICATIONS (all values in mm)
+   bleedMm         : artwork must extend this far beyond trim
+   wrapMm          : hardcover board wrap (outside trim, not at spine)
+   safetyTopBottomMm: keep live content this far inside trim, top+bottom
+   safetySidesMm   : keep live content this far inside trim, left+right
+   ---------------------------------------------------------- */
+const SPEC = {
+  paperback: {
+    bleedMm:            3,    // outer 4 edges; spine edge has NO bleed (trims to spine)
+    wrapMm:             0,    // paperback has no board wrap
+    safetyTopBottomMm: 12,    // ← CONFIRM with printer
+    safetySidesMm:     12     // ← CONFIRM with printer
+  },
+  hardcover: {
+    bleedMm:            3,    // outer edges AND both spine-facing edges
+    wrapMm:            16,    // board-wrap margin, outer edges only (not at spine)
+    safetyTopBottomMm: 12,    // ← CONFIRM with printer
+    safetySidesMm:      7.5   // ← CONFIRM with printer
+  },
+  barcode: {
+    widthMm:           50.80, // 2.000"
+    heightMm:          30.48, // 1.200"
+    marginFromEdgeMm:  12.70  // 0.500" — from live-area edges
+  }
+};
+
+/* ----------------------------------------------------------
+   VALIDATION MINIMUMS
+   ---------------------------------------------------------- */
+const MIN_PAGES   = { paperback: 24, hardcover: 32 };
+const MIN_TRIM_MM = 76.2; // 3 inches — absolute minimum dimension
+
+/* ----------------------------------------------------------
+   CONSTANTS
+   ---------------------------------------------------------- */
+const MM_PER_INCH = 25.4;
+
+/* ============================================================
+   UTILITY FUNCTIONS
+   ============================================================ */
+const mmToIn  = mm  => mm  / MM_PER_INCH;
+const inToMm  = i   => i   * MM_PER_INCH;
+const fmtMm   = mm  => mm.toFixed(2) + " mm";
+const fmtIn   = mm  => mmToIn(mm).toFixed(3) + '"';
+const fmtBoth = mm  => `${fmtIn(mm)} (${fmtMm(mm)})`;
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let lastDims = null; // most recent calculated dimensions object
+
+/* ============================================================
+   DOM REFERENCES
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const qs = s  => document.querySelector(s);
+
+/* ============================================================
+   RADIO-BUTTON GROUP STYLING
+   Keeps the pill-button look in sync with the actual radio state.
+   ============================================================ */
+function wireRadioGroup(groupEl) {
+  const labels = groupEl.querySelectorAll(".radio-btn");
+  labels.forEach(lbl => {
+    const inp = lbl.querySelector("input");
+    inp.addEventListener("change", () => {
+      labels.forEach(l => l.classList.remove("active"));
+      lbl.classList.add("active");
+      onAnyInput();
+    });
+  });
+}
+
+["bindingRow","interiorRow","directionRow","unitRow"].forEach(id => wireRadioGroup($(id)));
+
+/* ============================================================
+   READ FORM VALUES
+   ============================================================ */
+function getRadio(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : null;
+}
+
+function getActiveUnit() { return getRadio("unit"); } // "mm" | "in"
+
+/* Returns trim size in mm {w, h} or null if invalid */
+function getTrimMm() {
+  const sel = $("trimSize").value;
+  if (sel !== "custom") {
+    const [w, h] = sel.split("x").map(Number);
+    return { w, h };
+  }
+  // Custom: convert from active unit if needed
+  const unit = getActiveUnit();
+  let w = parseFloat($("customW").value);
+  let h = parseFloat($("customH").value);
+  if (!isFinite(w) || !isFinite(h)) return null;
+  if (unit === "in") { w = inToMm(w); h = inToMm(h); }
+  return { w, h };
+}
+
+/* ============================================================
+   TRIM SIZE DROPDOWN — format labels per active unit
+   ============================================================ */
+const TRIM_OPTIONS_MM = [
+  [127,203.2,'5" × 8"'],
+  [133.35,203.2,'5.25" × 8"'],
+  [139.7,215.9,'5.5" × 8.5"'],
+  [152.4,228.6,'6" × 9"'],
+  [128.524,198.374,'5.06" × 7.81"'],
+  [155.956,233.934,'6.14" × 9.21"'],
+  [169.926,244.094,'6.69" × 9.61"'],
+  [177.8,254,'7" × 10"'],
+  [188.976,246.126,'7.44" × 9.69"'],
+  [190.5,234.95,'7.5" × 9.25"'],
+  [203.2,254,'8" × 10"'],
+  [215.9,279.4,'8.5" × 11"'],
+  [210.058,296.926,'8.27" × 11.69" (A4)'],
+  [209.55,152.4,'8.25" × 6"'],
+  [209.55,209.55,'8.25" × 8.25"'],
+  [215.9,215.9,'8.5" × 8.5"'],
+];
+
+function refreshTrimLabels() {
+  const sel  = $("trimSize");
+  const unit = getActiveUnit();
+  const prev = sel.value;
+  sel.innerHTML = "";
+  TRIM_OPTIONS_MM.forEach(([w, h, label]) => {
+    const opt = document.createElement("option");
+    opt.value = `${w}x${h}`;
+    opt.textContent = unit === "mm"
+      ? `${w.toFixed(2)} × ${h.toFixed(2)} mm`
+      : label;
+    sel.appendChild(opt);
+  });
+  const custOpt = document.createElement("option");
+  custOpt.value = "custom";
+  custOpt.textContent = "Custom Trim Size…";
+  sel.appendChild(custOpt);
+  // restore previous selection if still valid
+  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+
+  // Update custom trim unit hint
+  $("customTrimUnitHint").textContent = `Enter dimensions in ${unit === "mm" ? "millimeters (mm)" : "inches (in)"}`;
+}
+
+/* ============================================================
+   VALIDATION
+   ============================================================ */
+function validate() {
+  let ok = true;
+
+  // Page count
+  const binding   = getRadio("binding");
+  const minPages  = MIN_PAGES[binding];
+  const pageCount = parseInt($("pageCount").value, 10);
+  const pcErr     = $("pageCountError");
+  if (!isFinite(pageCount) || pageCount < minPages) {
+    pcErr.textContent = `${binding === "paperback" ? "Paperback" : "Hardcover"} requires at least ${minPages} pages.`;
+    pcErr.classList.add("show");
+    ok = false;
+  } else {
+    pcErr.classList.remove("show");
+  }
+
+  // Custom trim
+  if ($("trimSize").value === "custom") {
+    const unit   = getActiveUnit();
+    const minDisp = unit === "mm" ? MIN_TRIM_MM : mmToIn(MIN_TRIM_MM);
+    const wVal   = parseFloat($("customW").value);
+    const hVal   = parseFloat($("customH").value);
+    const wMm    = isFinite(wVal) ? (unit === "in" ? inToMm(wVal) : wVal) : 0;
+    const hMm    = isFinite(hVal) ? (unit === "in" ? inToMm(hVal) : hVal) : 0;
+
+    const wErr   = $("customWError");
+    const hErr   = $("customHError");
+    const minLbl = unit === "mm" ? `${MIN_TRIM_MM} mm` : `${mmToIn(MIN_TRIM_MM).toFixed(3)}"`;
+
+    if (!isFinite(wVal) || wMm < MIN_TRIM_MM) {
+      wErr.textContent = `Width must be ≥ ${minLbl}.`;
+      wErr.classList.add("show"); ok = false;
+    } else { wErr.classList.remove("show"); }
+
+    if (!isFinite(hVal) || hMm < MIN_TRIM_MM) {
+      hErr.textContent = `Height must be ≥ ${minLbl}.`;
+      hErr.classList.add("show"); ok = false;
+    } else { hErr.classList.remove("show"); }
+  }
+
+  return ok;
+}
+
+/* ============================================================
+   CORE CALCULATION
+   Returns a plain "dims" object used by both the table and canvas.
+   ============================================================ */
+function calcDimensions() {
+  const binding   = getRadio("binding");
+  const interior  = getRadio("interior");
+  const direction = getRadio("direction");
+  const paper     = $("paperType").value;
+  const pageCount = parseInt($("pageCount").value, 10);
+  const spec      = SPEC[binding];
+
+  /* Trim size in mm */
+  const trim = getTrimMm();
+  if (!trim) return null;
+  const trimW = trim.w;
+  const trimH = trim.h;
+
+  /* Caliper (mm per page) */
+  const caliper = PAPER_CALIPER_MM[paper];
+
+  /* Spine width — override input or auto-calculate */
+  const overrideVal = parseFloat($("spineOverride").value);
+  const spineW = isFinite(overrideVal) && overrideVal > 0
+    ? overrideVal
+    : pageCount * caliper;
+
+  /* Total canvas dimensions */
+  let totalW, totalH;
+  if (binding === "paperback") {
+    // bleed on 4 outer edges; NO bleed between trim and spine (they butt)
+    totalW = 2 * trimW + spineW + 2 * spec.bleedMm;
+    totalH = trimH + 2 * spec.bleedMm;
+  } else {
+    // hardcover: bleed on outer AND both spine-facing edges; wrap on outer only
+    totalW = 2 * trimW + spineW + 4 * spec.bleedMm + 2 * spec.wrapMm;
+    totalH = trimH + 2 * spec.bleedMm + 2 * spec.wrapMm;
+  }
+
+  /* Live area per cover panel */
+  const liveW = trimW - 2 * spec.safetySidesMm;
+  const liveH = trimH - 2 * spec.safetyTopBottomMm;
+
+  return {
+    binding, interior, direction, paper, pageCount, caliper, spineW,
+    trimW, trimH, totalW, totalH, liveW, liveH, spec
+  };
+}
+
+/* ============================================================
+   RESULTS TABLE
+   ============================================================ */
+function populateTable(d) {
+  const tbody = $("dimTableBody");
+  const rows = [
+    ["Trim Size",              fmtIn(d.trimW) + " × " + fmtIn(d.trimH), fmtMm(d.trimW) + " × " + fmtMm(d.trimH)],
+    ["Spine Width",            fmtIn(d.spineW),                           fmtMm(d.spineW)],
+    ["Full Cover Size",        fmtIn(d.totalW) + " × " + fmtIn(d.totalH), fmtMm(d.totalW) + " × " + fmtMm(d.totalH)],
+    ["Bleed",                  fmtIn(d.spec.bleedMm),                     fmtMm(d.spec.bleedMm)],
+    ["Wrap (Hardcover only)",  d.binding==="hardcover" ? fmtIn(d.spec.wrapMm) : "—", d.binding==="hardcover" ? fmtMm(d.spec.wrapMm) : "—"],
+    ["Safety Margin (top/bot)",fmtIn(d.spec.safetyTopBottomMm),           fmtMm(d.spec.safetyTopBottomMm)],
+    ["Safety Margin (sides)",  fmtIn(d.spec.safetySidesMm),               fmtMm(d.spec.safetySidesMm)],
+    ["Live / Safe Area",       fmtIn(d.liveW) + " × " + fmtIn(d.liveH),  fmtMm(d.liveW) + " × " + fmtMm(d.liveH)],
+    ["Barcode Box",            fmtIn(SPEC.barcode.widthMm) + " × " + fmtIn(SPEC.barcode.heightMm), fmtMm(SPEC.barcode.widthMm) + " × " + fmtMm(SPEC.barcode.heightMm)],
+    ["Overall Dimensions",     fmtIn(d.totalW) + " × " + fmtIn(d.totalH), fmtMm(d.totalW) + " × " + fmtMm(d.totalH)],
+  ];
+  tbody.innerHTML = rows.map(([lbl,vin,vmm]) =>
+    `<tr><td>${lbl}</td><td>${vin}</td><td>${vmm}</td></tr>`
+  ).join("");
+  $("resultsCard").classList.remove("hidden");
+}
+
+/* ============================================================
+   CANVAS PREVIEW & EXPORT
+   All drawing is done here. Called both for live preview (scaled)
+   and for export (full DPI resolution).
+
+   Coordinate system inside drawTemplate():
+   X grows left → right: wrapL, bleedL, [back trim], spineL, spineR, [front trim], bleedR, wrapR
+   Y grows top  → bottom: wrapT, bleedT, [trim top], ... [trim bottom], bleedB, wrapB
+
+   "direction" = "ltr" → Back on left, Front on right (standard Western)
+   "direction" = "rtl" → Front on left, Back on right (manga / RTL books)
+   ============================================================ */
+function drawTemplate(canvas, d, dpi) {
+  const ppm   = dpi / 25.4;          // pixels per mm at this DPI
+  const px    = mm => mm * ppm;      // mm → px helper
+  const isHC  = d.binding === "hardcover";
+  const spec  = d.spec;
+  const isRTL = d.direction === "rtl";
+
+  /* ---- Canvas pixel size ---- */
+  canvas.width  = Math.round(px(d.totalW));
+  canvas.height = Math.round(px(d.totalH));
+
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  /* ---- Key X coordinates (mm from left edge of canvas) ----
+     Layout (LTR):
+       [wrapMm] [bleedMm] [back trim] [spine] [front trim] [bleedMm] [wrapMm]
+     For hardcover, the spine-facing edges ALSO have bleedMm.
+     For paperback, the spine edges butt directly (no extra bleed).
+  */
+  const wrapMm   = isHC ? spec.wrapMm   : 0;
+  const bleedMm  = spec.bleedMm;
+
+  /* Left-side outer edge offsets */
+  const xWrapL  = 0;
+  const xBleedL = wrapMm;
+  const xTrimL  = wrapMm + bleedMm;        // left trim line (outer edge of left panel)
+
+  /* Spine edges depend on binding */
+  const xSpineL = xTrimL + d.trimW + (isHC ? bleedMm : 0);  // left fold line
+  const xSpineR = xSpineL + d.spineW;                         // right fold line
+  const xTrimR  = xSpineR + (isHC ? bleedMm : 0) + d.trimW; // right trim line
+
+  /* Right-side outer edges (mirror of left) */
+  const xBleedR = xTrimR + bleedMm;
+  const xWrapR  = xBleedR + wrapMm;   // = totalW
+
+  /* Y coordinates */
+  const yWrapT  = 0;
+  const yBleedT = wrapMm;
+  const yTrimT  = wrapMm + bleedMm;
+  const yTrimB  = yTrimT + d.trimH;
+  const yBleedB = yTrimB + bleedMm;
+  const yWrapB  = yBleedB + wrapMm;   // = totalH
+
+  /* ---- Panel identity (which side is Back/Front depends on RTL) ---- */
+  /* LTR: left = Back Cover, right = Front Cover
+     RTL: left = Front Cover, right = Back Cover  */
+  const leftPanelIsBack = !isRTL;
+
+  /* ---- DRAWING HELPERS ---- */
+  const fill   = (x,y,w,h,color) => { ctx.fillStyle=color; ctx.fillRect(px(x),px(y),px(w),px(h)); };
+  const stroke = (x,y,w,h,color,lw,dash=[]) => {
+    ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.setLineDash(dash);
+    ctx.strokeRect(px(x)+lw/2, px(y)+lw/2, px(w)-lw, px(h)-lw);
+    ctx.setLineDash([]);
+  };
+  const line   = (x1,y1,x2,y2,color,lw,dash=[]) => {
+    ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(px(x1),px(y1)); ctx.lineTo(px(x2),px(y2)); ctx.stroke();
+    ctx.setLineDash([]);
+  };
+
+  /* ================================================================
+     1. BACKGROUND — full canvas bleed/wrap color
+        We paint the outer zones first, then white over live areas.
+     ================================================================ */
+
+  /* Base: bleed-tinted background for entire canvas */
+  fill(0, 0, d.totalW, d.totalH, "rgba(244,164,180,0.55)");
+
+  /* Hardcover wrap zone — slightly different tint over the bleed */
+  if (isHC) {
+    /* Top wrap band */
+    fill(xWrapL, yWrapT, d.totalW, wrapMm, "rgba(216,180,226,0.6)");
+    /* Bottom wrap band */
+    fill(xWrapL, yBleedB, d.totalW, wrapMm, "rgba(216,180,226,0.6)");
+    /* Left wrap band (vertical) */
+    fill(xWrapL, yWrapT, wrapMm, d.totalH, "rgba(216,180,226,0.6)");
+    /* Right wrap band (vertical) */
+    fill(xBleedR, yWrapT, wrapMm, d.totalH, "rgba(216,180,226,0.6)");
+  }
+
+  /* ---- White live areas ---- */
+  /* Back cover live */
+  const backTrimX = xTrimL;
+  const frontTrimX = xSpineR + (isHC ? bleedMm : 0);
+
+  /* Safety insets from trim edges */
+  const safeTop  = yTrimT + spec.safetyTopBottomMm;
+  const safeBot  = yTrimB - spec.safetyTopBottomMm;
+  const safeH    = safeBot - safeTop;
+
+  /* Back cover safety X */
+  const safeBackL  = backTrimX  + spec.safetySidesMm;
+  const safeBackR  = backTrimX  + d.trimW - spec.safetySidesMm;
+  const safeBackW  = safeBackR  - safeBackL;
+
+  /* Front cover safety X */
+  const safeFrontL = frontTrimX + spec.safetySidesMm;
+  const safeFrontR = frontTrimX + d.trimW - spec.safetySidesMm;
+  const safeFrontW = safeFrontR - safeFrontL;
+
+  /* Spine safety X */
+  const safeSpineL = xSpineL + spec.safetySidesMm;
+  const safeSpineR = xSpineR - spec.safetySidesMm;
+  const safeSpineW = safeSpineR - safeSpineL;
+  const spineIsWide = safeSpineW > 2; // show white only if visible
+
+  /* Draw white live areas */
+  fill(safeBackL,  safeTop, safeBackW,  safeH, "#ffffff");
+  fill(safeFrontL, safeTop, safeFrontW, safeH, "#ffffff");
+  if (spineIsWide) fill(safeSpineL, safeTop, safeSpineW, safeH, "#ffffff");
+
+  /* ================================================================
+     2. TRIM LINES — solid black outlines
+     ================================================================ */
+  const trimLW = Math.max(0.5, ppm * 0.3); // ~0.3 mm in px
+
+  /* Full cover trim rectangle */
+  stroke(xTrimL, yTrimT, d.trimW * 2 + d.spineW + (isHC ? bleedMm*2 : 0), d.trimH, "#000000", trimLW);
+
+  /* Vertical trim lines separating spine from covers */
+  line(xSpineL, yTrimT, xSpineL, yTrimB, "#000000", trimLW);
+  line(xSpineR, yTrimT, xSpineR, yTrimB, "#000000", trimLW);
+
+  /* ================================================================
+     3. FOLD LINES — blue dashed, flanking spine
+     ================================================================ */
+  const foldDash = [px(2), px(2)];
+  const foldLW   = Math.max(0.8, ppm * 0.25);
+  line(xSpineL, yWrapT, xSpineL, yWrapB, "#0066CC", foldLW, foldDash);
+  line(xSpineR, yWrapT, xSpineR, yWrapB, "#0066CC", foldLW, foldDash);
+
+  /* ================================================================
+     4. SAFETY DASHED OUTLINES — blue dashed inside trim
+     ================================================================ */
+  const safeDash = [px(1.5), px(1.5)];
+  const safeLW   = Math.max(0.6, ppm * 0.2);
+  stroke(safeBackL,  safeTop, safeBackW,  safeH, "#0066CC", safeLW, safeDash);
+  stroke(safeFrontL, safeTop, safeFrontW, safeH, "#0066CC", safeLW, safeDash);
+  if (spineIsWide) stroke(safeSpineL, safeTop, safeSpineW, safeH, "#0066CC", safeLW, safeDash);
+
+  /* ================================================================
+     5. BARCODE BOX — always on the Back Cover, lower-right of live area
+     ================================================================ */
+  const bcW     = SPEC.barcode.widthMm;
+  const bcH     = SPEC.barcode.heightMm;
+  const bcMarg  = SPEC.barcode.marginFromEdgeMm;
+
+  /* Determine which live area is "Back Cover" */
+  const bcLiveL = leftPanelIsBack ? safeBackL : safeFrontL;
+  const bcLiveR = leftPanelIsBack ? safeBackR : safeFrontR;
+  const bcLiveW = bcLiveR - bcLiveL;
+
+  /* Position: lower-right corner of back live area */
+  const bcX = bcLiveR - bcMarg - bcW;
+  const bcY = safeBot - bcMarg - bcH;
+
+  if (bcX > bcLiveL && bcY > safeTop && bcW < bcLiveW && bcH < safeH) {
+    fill(bcX, bcY, bcW, bcH, "#FFF200");
+    stroke(bcX, bcY, bcW, bcH, "#888800", Math.max(0.5, ppm*0.2));
+  }
+
+  /* ================================================================
+     6. TEXT LABELS
+     All text is drawn with auto-sizing to stay within the target
+     live area. Font size is computed as a fraction of the live area
+     height, then clamped to a minimum and maximum.
+
+     Helper: drawTextBlock(lines[], cx, startY, maxW, maxH, color, basePx)
+     Renders each line centered at cx, stacking down from startY,
+     reducing font size until all lines fit within maxW and maxH.
+     ================================================================ */
+
+  function fitFontPx(ctx, lines, maxWidthPx, maxHeightPx, startPx, minPx=4) {
+    let size = startPx;
+    while (size > minPx) {
+      ctx.font = `${size}px Arial, sans-serif`;
+      const lineH   = size * 1.35;
+      const totalH  = lines.length * lineH;
+      const tooTall = totalH > maxHeightPx;
+      const tooWide = lines.some(l => ctx.measureText(l).width > maxWidthPx);
+      if (!tooTall && !tooWide) break;
+      size -= 0.5;
+    }
+    return size;
+  }
+
+  /* Draw left-aligned block; returns bottom Y reached */
+  function drawTextBlock(lines, x, y, maxW, maxH, color, startSz, bold=false, align="left") {
+    if (maxW <= 0 || maxH <= 0) return y;
+    const sz    = fitFontPx(ctx, lines, px(maxW), px(maxH), px(startSz));
+    const lineH = sz * 1.35;
+    ctx.fillStyle  = color;
+    ctx.textBaseline = "top";
+    ctx.font = `${bold?"bold ":""}${sz}px Arial, sans-serif`;
+    ctx.textAlign  = align;
+    const anchorX  = align === "center" ? px(x + maxW/2)
+                   : align === "right"  ? px(x + maxW)
+                   : px(x);
+    lines.forEach((ln, i) => {
+      ctx.fillText(ln, anchorX, px(y) + i * lineH);
+    });
+    return y + (lines.length * lineH / ppm);
+  }
+
+  /* ---- (a) LEGEND on Back Cover, top-left ---- */
+  const backLiveLX  = leftPanelIsBack ? safeBackL  : safeFrontL;
+  const backLiveRX  = leftPanelIsBack ? safeBackR  : safeFrontR;
+  const backLiveW   = backLiveRX - backLiveLX;
+
+  const legendPad   = 2; // mm inside live area
+  const legendX     = backLiveLX + legendPad;
+  const legendY     = safeTop    + legendPad;
+  const legendMaxW  = backLiveW  - legendPad * 2;
+  const legendMaxH  = safeH * 0.55; // allow up to 55 % of live height for legend
+
+  const legendLines = [
+    "■ Black Solid Line = Trim Size",
+    "  Book will be cut here.",
+    "■ Blue Dashed = Spine Fold",
+    "  Fold placement may vary slightly.",
+    "■ White Area = Live / Safe Area",
+    "  Keep logos, text & key images here.",
+    "■ Red/Pink Area = Bleed Zone",
+    "  Extend background art to fill red area.",
+    "  Do not place text or logos in this area.",
+    ...(isHC ? [
+      "■ Purple Band = Wrap Area (Hardcover)",
+      "  Extend background through wrap area."
+    ] : []),
+    "⚠ REMOVE THIS TEMPLATE LAYER",
+    "  before submitting your final artwork."
+  ];
+
+  drawTextBlock(legendLines, legendX, legendY, legendMaxW, legendMaxH, "#1a1a2e", 3.5);
+
+  /* ---- (b) Back Cover bottom-left label ---- */
+  const backLblLines = [
+    leftPanelIsBack ? "Back Cover" : "Front Cover",
+    `${fmtIn(d.trimW)} × ${fmtIn(d.trimH)}`,
+    `(${fmtMm(d.trimW)} × ${fmtMm(d.trimH)})`
+  ];
+  drawTextBlock(backLblLines, backLiveLX + legendPad, safeBot - 14, backLiveW - legendPad*2, 14, "#6c757d", 3);
+
+  /* ---- (c) BARCODE label ---- */
+  if (bcX > bcLiveL && bcY > safeTop) {
+    const bcLabels = [
+      "Barcode",
+      "Location & Size",
+      `2.000" × 1.200"`,
+      "(50.80mm × 30.48mm)"
+    ];
+    drawTextBlock(bcLabels, bcX + 1, bcY + 1, bcW - 2, bcH - 2, "#000000", 2.5, true, "center");
+  }
+
+  /* ---- (d) Front Cover centered summary ---- */
+  const frontLiveLX  = leftPanelIsBack ? safeFrontL : safeBackL;
+  const frontLiveRX  = leftPanelIsBack ? safeFrontR : safeBackR;
+  const frontLiveW   = frontLiveRX - frontLiveLX;
+
+  const paperLabels  = { white:"White", cream:"Cream", color:"Color/Premium" };
+  const interiorLbl  = d.interior === "bw" ? "Black & White" : "Color";
+  const bindingLbl   = d.binding  === "paperback" ? "Paperback" : "Hardcover (Case Bound)";
+  const dirLbl       = d.direction === "ltr" ? "Left to Right" : "Right to Left";
+
+  const summaryLines = [
+    `${bindingLbl} Book`,
+    `Cover Template — ${dirLbl}`,
+    `${fmtIn(d.trimW)} × ${fmtIn(d.trimH)} Book`,
+    `(${fmtMm(d.trimW)} × ${fmtMm(d.trimH)})`,
+    `${fmtIn(d.totalW)} × ${fmtIn(d.totalH)} Overall`,
+    `(${fmtMm(d.totalW)} × ${fmtMm(d.totalH)})`,
+    `${fmtIn(d.spineW)} Spine Width (${fmtMm(d.spineW)})`,
+    `${interiorLbl} Interior`,
+    `${d.pageCount} Pages`,
+    `${paperLabels[d.paper]} Paper`
+  ];
+
+  /* Center vertically in upper 60% of front live area */
+  const fcCenterY = safeTop + safeH * 0.08;
+  drawTextBlock(summaryLines, frontLiveLX, fcCenterY, frontLiveW, safeH * 0.65, "#1a1a2e", 4, false, "center");
+
+  /* ---- (e) Front Cover bottom-right label ---- */
+  const fcLblLines = [
+    leftPanelIsBack ? "Front Cover" : "Back Cover",
+    `${fmtIn(d.trimW)} × ${fmtIn(d.trimH)}`,
+    `(${fmtMm(d.trimW)} × ${fmtMm(d.trimH)})`
+  ];
+  drawTextBlock(fcLblLines, frontLiveLX, safeBot - 14, frontLiveW - legendPad, 14, "#6c757d", 3, false, "right");
+
+  /* ---- (f) Spine label — rotated 90° clockwise if wide enough ---- */
+  if (spineIsWide && safeSpineW > 4) {
+    const spineLbl   = `Spine Width ${fmtIn(d.spineW)} (${fmtMm(d.spineW)})`;
+    const spineCX    = (safeSpineL + safeSpineR) / 2;   // center X in mm
+    const spineMidY  = safeBot - spec.safetyTopBottomMm/2; // near bottom of spine live area
+
+    /* Compute font size that fits: text "height" = safeSpineW, text "width" = safeH */
+    const availLenPx = px(safeH);
+    const availWidPx = px(safeSpineW);
+    let sz = 4;
+    for (let s = 10; s >= 2; s -= 0.5) {
+      ctx.font = `${s * ppm}px Arial, sans-serif`;
+      if (ctx.measureText(spineLbl).width <= availLenPx - px(4) && s * ppm <= availWidPx - px(1)) {
+        sz = s;
+        break;
+      }
+    }
+
+    ctx.save();
+    ctx.translate(px(spineCX), px(spineMidY));
+    ctx.rotate(-Math.PI / 2);            // 90° CCW → reads bottom-to-top
+    ctx.font      = `${sz * ppm}px Arial, sans-serif`;
+    ctx.fillStyle = "#1a1a2e";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(spineLbl, 0, 0);
+    ctx.restore();
+  }
+
+  /* ================================================================
+     7. PIXEL DIMENSIONS LABEL (shown below canvas in UI only)
+     ================================================================ */
+  return { widthPx: canvas.width, heightPx: canvas.height };
+}
+
+/* ============================================================
+   LIVE PREVIEW — scales the template to fit the preview wrapper
+   ============================================================ */
+function renderPreview(d) {
+  const wrapper = $("canvasWrapper");
+  const canvas  = $("previewCanvas");
+
+  /* Determine available width (wrapper minus padding) */
+  const availW = wrapper.clientWidth - 32;
+
+  /* Render at a "preview DPI" scaled to fit */
+  const previewDpi = Math.max(30, Math.min(150, (availW / d.totalW) * 25.4));
+
+  const result = drawTemplate(canvas, d, previewDpi);
+
+  $("canvasPlaceholder").classList.add("hidden");
+  canvas.classList.remove("hidden");
+  $("legendRow").style.display = "flex";
+
+  /* Pixel dims label for selected export DPI */
+  updatePixelDimsLabel(d);
+
+  return result;
+}
+
+function updatePixelDimsLabel(d) {
+  if (!d) return;
+  const dpi    = parseInt($("dpiSelect").value, 10);
+  const wPx    = Math.round(d.totalW / 25.4 * dpi);
+  const hPx    = Math.round(d.totalH / 25.4 * dpi);
+  $("pixelDimsLabel").textContent = `Export: ${wPx} × ${hPx} px at ${dpi} DPI`;
+}
+
+/* ============================================================
+   DOWNLOAD — full-resolution PNG
+   ============================================================ */
+function downloadTemplate(d, dpi) {
+  const exportCanvas = document.createElement("canvas");
+  drawTemplate(exportCanvas, d, dpi);
+
+  exportCanvas.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a   = document.createElement("a");
+    a.href    = url;
+    a.download = `Repro_CoverTemplate_${d.trimW.toFixed(0)}x${d.trimH.toFixed(0)}mm_${dpi}dpi.png`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
+  }, "image/png");
+}
+
+/* ============================================================
+   ORCHESTRATOR — called on Calculate click
+   ============================================================ */
+function runCalculate() {
+  if (!validate()) return;
+
+  const d = calcDimensions();
+  if (!d) return;
+
+  lastDims = d;
+  populateTable(d);
+  renderPreview(d);
+
+  $("dlBtn").disabled = false;
+  $("resultsCard").classList.remove("hidden");
+}
+
+/* ============================================================
+   RESET
+   ============================================================ */
+function resetAll() {
+  /* Radio groups */
+  document.querySelectorAll('input[name="binding"]')[0].checked  = true;
+  document.querySelectorAll('input[name="interior"]')[0].checked = true;
+  document.querySelectorAll('input[name="direction"]')[0].checked = true;
+  document.querySelectorAll('input[name="unit"]')[0].checked     = true;
+  document.querySelectorAll(".radio-btn").forEach(l => l.classList.remove("active"));
+  document.querySelectorAll('input[type="radio"]:checked').forEach(r => r.closest(".radio-btn")?.classList.add("active"));
+
+  $("paperType").value      = "white";
+  $("trimSize").value       = "152.4x228.6";
+  $("pageCount").value      = "200";
+  $("spineOverride").value  = "";
+  $("customW").value        = "";
+  $("customH").value        = "";
+  $("customTrimGroup").classList.add("hidden");
+
+  document.querySelectorAll(".error-msg").forEach(el => el.classList.remove("show"));
+
+  $("dlBtn").disabled = true;
+  $("resultsCard").classList.add("hidden");
+  $("canvasPlaceholder").classList.remove("hidden");
+  $("previewCanvas").classList.add("hidden");
+  $("legendRow").style.display = "none";
+  $("pixelDimsLabel").textContent = "";
+
+  refreshTrimLabels();
+  updateCaliperHint();
+  lastDims = null;
+}
+
+/* ============================================================
+   CALIPER HINT
+   ============================================================ */
+function updateCaliperHint() {
+  const p = $("paperType").value;
+  const c = PAPER_CALIPER_MM[p];
+  $("caliperHint").textContent = `Caliper: ${c.toFixed(4)} mm / page`;
+}
+
+/* ============================================================
+   REACTIVE RE-RENDER
+   When inputs change after a successful calc, redraw immediately.
+   ============================================================ */
+function onAnyInput() {
+  refreshTrimLabels();
+  updateCaliperHint();
+  if (lastDims) {
+    // Silently re-calc without showing errors
+    if (validate()) {
+      const d = calcDimensions();
+      if (d) {
+        lastDims = d;
+        populateTable(d);
+        renderPreview(d);
+        updatePixelDimsLabel(d);
+      }
+    }
+  }
+}
+
+/* ============================================================
+   EVENT LISTENERS
+   ============================================================ */
+$("calcBtn").addEventListener("click", runCalculate);
+
+$("dlBtn").addEventListener("click", () => {
+  if (!lastDims) return;
+  const dpi = parseInt($("dpiSelect").value, 10);
+  downloadTemplate(lastDims, dpi);
+});
+
+$("resetBtn").addEventListener("click", resetAll);
+
+$("dpiSelect").addEventListener("change", () => updatePixelDimsLabel(lastDims));
+
+$("trimSize").addEventListener("change", () => {
+  const isCustom = $("trimSize").value === "custom";
+  $("customTrimGroup").classList.toggle("hidden", !isCustom);
+  onAnyInput();
+});
+
+$("paperType").addEventListener("change", onAnyInput);
+$("pageCount").addEventListener("input",  onAnyInput);
+$("spineOverride").addEventListener("input", onAnyInput);
+$("customW").addEventListener("input",    onAnyInput);
+$("customH").addEventListener("input",    onAnyInput);
+
+/* Re-render on resize (preview scale changes) */
+let resizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (lastDims) renderPreview(lastDims); }, 150);
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+refreshTrimLabels();
+updateCaliperHint();
+</script>
+</body>
+</html>
